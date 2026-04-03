@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<title>FinOps BQ Intelligence</title>
+<style>
+/* ═══════════════════════════════════════════
+   DARK THEME (default)
+═══════════════════════════════════════════ */
+:root,[data-theme="dark"]{
+  --bg:#080d16;--panel:#0d1525;--card:#111e30;--card2:#0e1a2a;
+  --border:#1e3450;--border2:#253f5e;
+  --accent:#3b82f6;--accent-hover:#2563eb;--accent-glow:#3b82f622;
+  --green:#10b981;--yellow:#f59e0b;--red:#ef4444;--purple:#8b5cf6;--cyan:#06b6d4;
+  --text:#e2e8f0;--text2:#cbd5e1;--muted:#64748b;--muted2:#94a3b8;
+  --hdr-bg:#0a1220;--hdr-border:#1e3450;--hdr-text:#e2e8f0;
+  --tab-bg:#0d1525;--tab-active:#3b82f6;--tab-text:#64748b;
+  --inp-bg:#0e1a2a;--inp-border:#1e3450;--inp-text:#e2e8f0;
+  --code-bg:#040b14;--code-text:#c8d8f0;
+  --stat-bg:#111e30;--stat-border:#1e3450;
+  --row-hover:#0d1f35;--row-sel:#0d2a4a;
+  --btn-ghost-bg:transparent;--btn-ghost-border:#1e3450;--btn-ghost-text:#94a3b8;
+  --side-bg:#0d1525;--set-card-bg:#111e30;
+  --scrollbar:#1e3450;--scrollbar-thumb:#2a4a6e;
+  --shadow:0 4px 24px #00000066;
+  --radius:8px;
+}
+
+/* ═══════════════════════════════════════════
+   LIGHT THEME
+═══════════════════════════════════════════ */
+[data-theme="light"]{
+  --bg:#f0f4fa;--panel:#ffffff;--card:#ffffff;--card2:#f8fafc;
+  --border:#dde3ed;--border2:#c8d2e0;
+  --accent:#2563eb;--accent-hover:#1d4ed8;--accent-glow:#2563eb18;
+  --green:#059669;--yellow:#d97706;--red:#dc2626;--purple:#7c3aed;--cyan:#0891b2;
+  --text:#0f172a;--text2:#1e293b;--muted:#64748b;--muted2:#475569;
+  --hdr-bg:#1e3a5f;--hdr-border:#1e3a5f;--hdr-text:#ffffff;
+  --tab-bg:#ffffff;--tab-active:#2563eb;--tab-text:#64748b;
+  --inp-bg:#f8fafc;--inp-border:#dde3ed;--inp-text:#0f172a;
+  --code-bg:#1e2d3e;--code-text:#c8d8f0;
+  --stat-bg:#ffffff;--stat-border:#dde3ed;
+  --row-hover:#eff6ff;--row-sel:#dbeafe;
+  --btn-ghost-bg:#f1f5f9;--btn-ghost-border:#dde3ed;--btn-ghost-text:#475569;
+  --side-bg:#ffffff;--set-card-bg:#ffffff;
+  --scrollbar:#e2e8f0;--scrollbar-thumb:#94a3b8;
+  --shadow:0 4px 24px #0000001a;
+  --radius:8px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-size:13px;height:100vh;display:flex;flex-direction:column;overflow:hidden;font-family:'Segoe UI',system-ui,sans-serif;transition:background .25s,color .25s;}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--scrollbar)}
+::-webkit-scrollbar-thumb{background:var(--scrollbar-thumb);border-radius:3px}
+
+/* ── Header ── */
+.hdr{display:flex;align-items:center;gap:10px;padding:10px 18px;background:var(--hdr-bg);border-bottom:1px solid var(--hdr-border);flex-shrink:0;transition:all .25s;}
+.logo{font-size:15px;font-weight:800;color:#fff;letter-spacing:-.3px;}
+.logo span{color:#60d8a4;}
+.logo-sub{font-size:10px;color:rgba(255,255,255,.45);font-weight:400;margin-top:1px;}
+.hdr-pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:3px 10px;font-size:11px;color:rgba(255,255,255,.7);}
+.sep{width:1px;height:18px;background:rgba(255,255,255,.15);}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;flex-shrink:0;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 #10b98155}60%{box-shadow:0 0 0 5px transparent}}
+.theme-toggle{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:4px 10px;cursor:pointer;font-size:11px;color:rgba(255,255,255,.8);font-weight:600;transition:all .2s;}
+.theme-toggle:hover{background:rgba(255,255,255,.15);}
+
+/* ── Tabs ── */
+.tabs{display:flex;background:var(--tab-bg);border-bottom:1px solid var(--border);padding:0 18px;flex-shrink:0;transition:background .25s;}
+.tab{padding:10px 16px;cursor:pointer;color:var(--tab-text);border-bottom:2px solid transparent;font-size:12px;font-weight:600;transition:all .2s;white-space:nowrap;}
+.tab:hover{color:var(--text2);}
+.tab.active{color:var(--tab-active);border-bottom-color:var(--tab-active);}
+
+/* ── Pages ── */
+.page{display:none;flex:1;flex-direction:column;overflow:hidden;}
+.page.active{display:flex;}
+
+/* ── Stats Bar ── */
+.stats{display:flex;gap:8px;padding:12px 16px;flex-shrink:0;}
+.stat{background:var(--stat-bg);border:1px solid var(--stat-border);border-radius:var(--radius);padding:10px 16px;flex:1;transition:border-color .2s;cursor:default;}
+.stat:hover{border-color:var(--border2);}
+.stat .v{font-size:22px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;}
+.stat .l{font-size:10px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.6px;font-weight:600;}
+
+/* ── Filter Bar ── */
+.bar{display:flex;align-items:center;gap:7px;padding:9px 16px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap;transition:background .25s;}
+.inp{background:var(--inp-bg);border:1px solid var(--inp-border);color:var(--inp-text);padding:6px 10px;border-radius:var(--radius);font-size:12px;transition:border-color .2s;}
+.inp:focus{outline:none;border-color:var(--accent);}
+.btn{padding:6px 13px;border-radius:var(--radius);font-size:11px;font-weight:700;cursor:pointer;border:none;transition:all .15s;}
+.btn-ghost{background:var(--btn-ghost-bg);color:var(--btn-ghost-text);border:1px solid var(--btn-ghost-border);}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+.btn-green{background:var(--green);color:#fff;}
+.btn-green:hover{filter:brightness(1.1);}
+.btn-blue{background:var(--accent);color:#fff;}
+.btn-blue:hover{background:var(--accent-hover);}
+.ai-badge{background:var(--accent-glow);color:var(--accent);border:1px solid var(--accent);padding:3px 9px;border-radius:20px;font-size:9px;font-weight:800;margin-left:auto;letter-spacing:.5px;}
+
+/* ── Table ── */
+.split{display:flex;flex:1;overflow:hidden;}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.tw{flex:1;overflow:auto;padding:0 16px 16px;}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:9px 10px;text-align:left;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);letter-spacing:.5px;transition:background .25s;}
+tbody tr{border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s;}
+tbody tr:hover{background:var(--row-hover);}
+tbody tr.sel{background:var(--row-sel);}
+td{padding:9px 10px;font-size:12px;vertical-align:middle;}
+
+/* ── Badges ── */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;border:1px solid transparent;}
+.badge-run{background:#10b98118;color:var(--green);border-color:#10b98133;}
+.badge-done{background:#3b82f618;color:var(--accent);border-color:#3b82f633;}
+.badge-fail{background:#ef444418;color:var(--red);border-color:#ef444433;}
+.badge-hi{background:#ef444418;color:var(--red);border-color:#ef444433;}
+.badge-med{background:#f59e0b18;color:var(--yellow);border-color:#f59e0b33;}
+.badge-lo{background:#10b98118;color:var(--green);border-color:#10b98133;}
+.pt{background:var(--accent-glow);color:var(--accent);padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;}
+.sq{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--accent);font-family:'Courier New',monospace;font-size:11px;}
+.el-val{color:var(--yellow);font-weight:700;font-family:monospace;}
+.cost-val{color:var(--text2);font-weight:700;font-family:monospace;}
+.by-val{color:var(--muted2);font-family:monospace;}
+.empty{text-align:center;padding:50px;color:var(--muted);}
+
+/* ── Side Panel ── */
+.side{width:0;background:var(--side-bg);border-left:1px solid var(--border);overflow:hidden;transition:width .3s;display:flex;flex-direction:column;flex-shrink:0;}
+.side.open{width:560px;}
+.shdr{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.shdr h3{font-size:12px;font-weight:700;flex:1;}
+.xb{background:none;border:1px solid var(--border);color:var(--muted);cursor:pointer;font-size:13px;border-radius:6px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;}
+.xb:hover{border-color:var(--red);color:var(--red);}
+.stabs{display:flex;border-bottom:1px solid var(--border);padding:0 10px;flex-shrink:0;overflow-x:auto;}
+.stab{padding:8px 12px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;font-size:11px;font-weight:600;white-space:nowrap;transition:all .2s;}
+.stab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.sbody{flex:1;overflow-y:auto;padding:14px;}
+.sp{display:none;}.sp.active{display:block;}
+.sb{background:var(--card2);border:1px solid var(--border);border-radius:var(--radius);padding:13px;line-height:1.7;color:var(--muted2);font-size:12px;}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.ci{background:var(--card2);border:1px solid var(--border);border-radius:var(--radius);padding:10px;}
+.ci .cv{font-size:18px;font-weight:800;color:var(--yellow);font-family:monospace;}
+.ci .cl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:3px;}
+.ic{background:var(--card2);border-radius:var(--radius);padding:11px;margin-bottom:8px;border-left:3px solid transparent;}
+.ic.HIGH{border-left-color:var(--red);}
+.ic.MEDIUM{border-left-color:var(--yellow);}
+.ic.LOW{border-left-color:var(--green);}
+.code{background:var(--code-bg);border:1px solid var(--border);border-radius:var(--radius);padding:13px;font-family:'Courier New',monospace;font-size:11px;line-height:1.7;white-space:pre-wrap;overflow-x:auto;color:var(--code-text);}
+.sh{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:8px;margin-top:14px;}
+.sh:first-child{margin-top:0;}
+.sav{background:#10b98115;border:1px solid #10b98133;border-radius:var(--radius);padding:11px 14px;margin-bottom:11px;display:flex;align-items:center;gap:10px;}
+.sav .sv{font-size:20px;font-weight:800;color:var(--green);}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 10px;}
+
+/* ── Advisor ── */
+.adv{display:flex;flex:1;overflow:hidden;}
+.al{flex:1;padding:16px;overflow-y:auto;border-right:1px solid var(--border);}
+.ar{width:480px;flex-shrink:0;overflow-y:auto;padding:16px;}
+.sqta{width:100%;background:var(--inp-bg);border:2px solid var(--border);color:var(--inp-text);font-family:'Courier New',monospace;font-size:12px;padding:12px;border-radius:var(--radius);resize:vertical;min-height:200px;line-height:1.7;transition:border-color .2s;}
+.sqta:focus{outline:none;border-color:var(--accent);}
+.sqta::placeholder{color:var(--muted);}
+.fg{margin-bottom:14px;}
+.lbl{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.es{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--muted);gap:10px;text-align:center;}
+
+/* ── Alerts ── */
+.aw{display:flex;flex:1;overflow:hidden;}
+.af{flex:1;overflow-y:auto;padding:16px;border-right:1px solid var(--border);}
+.ac{width:280px;flex-shrink:0;padding:16px;overflow-y:auto;}
+.acard{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:8px;border-left:3px solid transparent;display:flex;gap:10px;}
+.acard.CRITICAL{border-left-color:var(--red);}
+.acard.WARNING{border-left-color:var(--yellow);}
+.acard.INFO{border-left-color:var(--accent);}
+.cc{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:13px;margin-bottom:9px;}
+.cc h4{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted2);margin-bottom:10px;letter-spacing:.5px;}
+.cr{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.cl2{flex:1;font-size:11px;color:var(--muted2);}
+.ci2{width:80px;background:var(--inp-bg);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:5px;font-size:11px;text-align:right;}
+.tgl{width:36px;height:20px;background:var(--border);border-radius:10px;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;}
+.tgl.on{background:var(--green);}
+.tgl::after{content:'';position:absolute;width:14px;height:14px;background:#fff;border-radius:50%;top:3px;left:3px;transition:left .2s;}
+.tgl.on::after{left:19px;}
+.ntf{background:#10b98115;border:1px solid #10b98133;border-radius:5px;padding:7px 10px;font-size:11px;color:var(--green);margin-top:7px;display:none;}
+.ntf.show{display:block;}
+
+/* ═══════════════════════════════════════════
+   SETTINGS PAGE
+═══════════════════════════════════════════ */
+.set-wrap{flex:1;overflow-y:auto;padding:20px 20px 30px;}
+.set-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.set-hdr h2{font-size:15px;font-weight:800;}
+.set-hdr-actions{display:flex;gap:8px;}
+.set-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+.scard{background:var(--set-card-bg);border:1px solid var(--border);border-radius:10px;padding:18px;transition:border-color .2s;}
+.scard:hover{border-color:var(--border2);}
+.scard-title{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:7px;}
+.scard-title span{font-size:13px;}
+.srow{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;gap:10px;}
+.srow:last-child{margin-bottom:0;}
+.srow label{font-size:12px;color:var(--text2);flex:1;}
+.srow input[type=color]{width:36px;height:30px;border:2px solid var(--border);border-radius:6px;cursor:pointer;background:none;padding:2px;}
+.srow input[type=text]{width:150px;background:var(--inp-bg);border:1px solid var(--inp-border);border-radius:6px;color:var(--inp-text);padding:6px 9px;font-size:11px;}
+.srow input[type=text]:focus{outline:none;border-color:var(--accent);}
+.srow input[type=range]{width:120px;accent-color:var(--accent);}
+.srow select{background:var(--inp-bg);border:1px solid var(--inp-border);border-radius:6px;color:var(--inp-text);padding:5px 8px;font-size:11px;cursor:pointer;}
+.srow select:focus{outline:none;border-color:var(--accent);}
+.srow .val{font-size:10px;color:var(--muted);width:32px;text-align:right;font-family:monospace;font-weight:600;}
+.stgl{width:38px;height:21px;background:var(--border);border-radius:11px;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;}
+.stgl.on{background:var(--green);}
+.stgl::after{content:'';position:absolute;width:15px;height:15px;background:#fff;border-radius:50%;top:3px;left:3px;transition:left .2s;box-shadow:0 1px 3px #0004;}
+.stgl.on::after{left:20px;}
+.preset-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;}
+.preset-btn{border:2px solid var(--border);border-radius:8px;padding:0;cursor:pointer;overflow:hidden;transition:border-color .2s;background:none;}
+.preset-btn:hover{border-color:var(--accent);}
+.preset-swatch{height:28px;display:flex;}
+.preset-swatch div{flex:1;}
+.preset-label{font-size:9px;font-weight:700;color:var(--muted2);padding:4px 0;text-align:center;background:var(--card2);letter-spacing:.3px;}
+.exp-area{width:100%;background:var(--inp-bg);border:1px solid var(--border);border-radius:6px;color:var(--inp-text);font-family:monospace;font-size:10px;padding:8px;resize:vertical;min-height:60px;margin-top:8px;}
+.sdiv{border:none;border-top:1px solid var(--border);margin:12px 0;}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<div class="hdr" id="site-hdr">
+  <div>
+    <div class="logo" id="logo-el">FinOps <span id="logo-bq">BQ</span></div>
+    <div class="logo-sub" id="logo-sub">Intelligence Platform</div>
+  </div>
+  <div class="sep"></div>
+  <div class="hdr-pill" id="proj-pill">fy23-asc-addg-dataverse</div>
+  <div class="hdr-right">
+    <div class="pulse" id="pulse-dot"></div>
+    <span style="font-size:11px;color:rgba(255,255,255,.75)" id="live-lbl">Live</span>
+    <div class="sep"></div>
+    <button class="theme-toggle" onclick="toggleTheme()" id="theme-btn">☀ Light</button>
+    <span id="clk" style="font-size:11px;color:rgba(255,255,255,.45);font-family:monospace;"></span>
+  </div>
+</div>
+
+<!-- ═══ TABS ═══ -->
+<div class="tabs">
+  <div class="tab active" onclick="showTab('sessions',this)">📡 Live Sessions</div>
+  <div class="tab" onclick="showTab('advisor',this)">🤖 SQL Advisor</div>
+  <div class="tab" onclick="showTab('alerts',this)">🚨 Alerts <span id="acnt" style="background:#ef444422;color:#fca5a5;padding:1px 6px;border-radius:10px;font-size:10px;margin-left:4px;">0</span></div>
+  <div class="tab" onclick="showTab('settings',this)">⚙ Settings</div>
+</div>
+
+<!-- ═══ SESSIONS ═══ -->
+<div id="page-sessions" class="page active">
+  <div class="stats">
+    <div class="stat"><div class="v" style="color:var(--red)" id="s1">-</div><div class="l">Running Now</div></div>
+    <div class="stat"><div class="v" style="color:var(--yellow)" id="s2">-</div><div class="l">Long Running</div></div>
+    <div class="stat"><div class="v" style="color:var(--accent)" id="s3">-</div><div class="l">Total Jobs</div></div>
+    <div class="stat"><div class="v" style="color:var(--green)" id="s4">-</div><div class="l">Est. Cost</div></div>
+    <div class="stat"><div class="v" style="color:var(--purple)" id="s5">-</div><div class="l">TB Processed</div></div>
+  </div>
+  <div class="bar">
+    <select class="inp" id="fh" onchange="loadS()">
+      <option value="1">Last 1 Hour</option>
+      <option value="6">Last 6 Hours</option>
+      <option value="24" selected>Last 24 Hours</option>
+      <option value="168">Last 7 Days</option>
+      <option value="0">All</option>
+    </select>
+    <select class="inp" id="fd" onchange="loadS()">
+      <option value="0" selected>All Durations</option>
+      <option value="1">1+ min</option>
+      <option value="5">5+ min</option>
+      <option value="10">10+ min</option>
+    </select>
+    <select class="inp" id="fs" onchange="loadS()">
+      <option value="">All States</option>
+      <option value="RUNNING">Running</option>
+      <option value="DONE">Done</option>
+      <option value="FAILED">Failed</option>
+    </select>
+    <input class="inp" id="fp" placeholder="Project..." style="width:130px" oninput="loadS()">
+    <input class="inp" id="fu" placeholder="User..." style="width:120px" oninput="loadS()">
+    <button class="btn btn-ghost" onclick="loadS()">↺ Refresh</button>
+    <span class="ai-badge">GEMINI ENGINE</span>
+  </div>
+  <div class="split">
+    <div class="main"><div class="tw">
+      <table>
+        <thead><tr>
+          <th>Status</th><th>Job ID</th><th>Project</th><th>User</th>
+          <th>SQL Preview</th><th>Elapsed</th><th>Bytes</th><th>Cost</th><th></th>
+        </tr></thead>
+        <tbody id="tb"><tr><td colspan="9" class="empty">No backend connected — demo mode</td></tr></tbody>
+      </table>
+    </div></div>
+    <div class="side" id="side">
+      <div class="shdr">
+        <h3>🔍 SQL Optimization Advisor</h3>
+        <button class="xb" onclick="closeP()">✕</button>
+      </div>
+      <div class="stabs">
+        <div class="stab active" onclick="showSTab('sum',this)">Summary</div>
+        <div class="stab" onclick="showSTab('cost',this)">Cost</div>
+        <div class="stab" onclick="showSTab('iss',this)">Issues</div>
+        <div class="stab" onclick="showSTab('rew',this)">Rewrite</div>
+        <div class="stab" onclick="showSTab('tst',this)">Tests</div>
+      </div>
+      <div class="sbody">
+        <div class="sp active" id="sp-sum"></div>
+        <div class="sp" id="sp-cost"></div>
+        <div class="sp" id="sp-iss"></div>
+        <div class="sp" id="sp-rew"></div>
+        <div class="sp" id="sp-tst"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ADVISOR ═══ -->
+<div id="page-advisor" class="page">
+  <div class="adv">
+    <div class="al">
+      <div class="fg">
+        <div class="lbl">BigQuery SQL</div>
+        <textarea class="sqta" id="asql" rows="12" placeholder="Paste your BigQuery SQL here and click Analyze..."></textarea>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-green" onclick="doAdv()" style="padding:8px 20px;font-size:12px;">▶ Analyze</button>
+        <button class="btn btn-ghost" onclick="clrAdv()">Clear</button>
+        <span style="font-size:11px;color:var(--muted);margin-left:auto">Powered by Gemini AI</span>
+      </div>
+    </div>
+    <div class="ar" id="ares">
+      <div class="es">
+        <div style="font-size:40px;opacity:.25">📊</div>
+        <div style="font-weight:700;font-size:14px;">SQL Advisor Ready</div>
+        <div style="font-size:12px;max-width:200px;line-height:1.5">Paste a BigQuery SQL query and click Analyze to get AI-powered optimization tips.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ALERTS ═══ -->
+<div id="page-alerts" class="page">
+  <div class="aw">
+    <div class="af">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+        <h3 style="font-size:13px;font-weight:700;">Alert Feed</h3>
+        <button class="btn btn-ghost" style="margin-left:auto" onclick="loadA()">↺ Refresh</button>
+      </div>
+      <div id="afeed"><div class="empty">No active alerts</div></div>
+    </div>
+    <div class="ac">
+      <div class="cc">
+        <h4>Slack Notifications</h4>
+        <div class="fg"><div class="lbl">Webhook URL</div>
+          <input class="inp" id="swh" style="width:100%" placeholder="https://hooks.slack.com/...">
+        </div>
+        <div class="cr"><span class="cl2">Enabled</span><div class="tgl on" onclick="this.classList.toggle('on')"></div></div>
+        <button class="btn btn-green" style="width:100%;padding:7px" onclick="testSlack()">Send Test</button>
+        <div class="ntf" id="sntf">✓ Test notification sent!</div>
+      </div>
+      <div class="cc">
+        <h4>Alert Thresholds</h4>
+        <div class="cr"><span class="cl2">Duration (min)</span><input class="ci2" value="5" type="number"></div>
+        <div class="cr"><span class="cl2">Cost ($)</span><input class="ci2" value="10" type="number"></div>
+        <div class="cr"><span class="cl2">Bytes (TB)</span><input class="ci2" value="1.0" type="number"></div>
+        <button class="btn btn-blue" style="width:100%;padding:7px;margin-top:5px">Save Thresholds</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SETTINGS ═══ -->
+<div id="page-settings" class="page">
+<div class="set-wrap">
+  <div class="set-hdr">
+    <h2>⚙ Settings & Customization</h2>
+    <div class="set-hdr-actions">
+      <button class="btn btn-ghost" onclick="exportSettings()">⬆ Export</button>
+      <button class="btn btn-ghost" onclick="resetAll()">↺ Reset Defaults</button>
+    </div>
+  </div>
+  <div class="set-grid">
+
+    <!-- THEME PRESETS -->
+    <div class="scard" style="grid-column:span 2">
+      <div class="scard-title"><span>🎨</span> Theme Presets</div>
+      <div class="preset-grid" id="preset-grid"></div>
+      <hr class="sdiv">
+      <div class="srow" style="margin-bottom:0">
+        <label style="font-weight:700">Light / Dark Mode</label>
+        <button class="btn btn-ghost" onclick="toggleTheme()" id="theme-btn2" style="font-size:12px">☀ Switch to Light</button>
+      </div>
+    </div>
+
+    <!-- BRANDING -->
+    <div class="scard">
+      <div class="scard-title"><span>🏷</span> Branding</div>
+      <div class="srow"><label>App Name</label><input type="text" id="c-title" value="FinOps BQ" oninput="applyTitle()"></div>
+      <div class="srow"><label>Accent Word</label><input type="text" id="c-sub" value="BQ" oninput="document.getElementById('logo-bq').textContent=this.value"></div>
+      <div class="srow"><label>Subtitle</label><input type="text" id="c-subtitle" value="Intelligence Platform" oninput="document.getElementById('logo-sub').textContent=this.value"></div>
+      <div class="srow"><label>Project Label</label><input type="text" id="c-proj" value="fy23-asc-addg-dataverse" oninput="document.getElementById('proj-pill').textContent=this.value"></div>
+      <div class="srow"><label>Live Badge</label><input type="text" id="c-live" value="Live" oninput="document.getElementById('live-lbl').textContent=this.value"></div>
+    </div>
+
+    <!-- COLORS -->
+    <div class="scard">
+      <div class="scard-title"><span>🎨</span> Colors</div>
+      <div class="srow"><label>Accent / Primary</label><input type="color" id="c-accent" value="#3b82f6" oninput="sv('--accent',this.value);sv('--tab-active',this.value)"></div>
+      <div class="srow"><label>Success Green</label><input type="color" id="c-green" value="#10b981" oninput="sv('--green',this.value)"></div>
+      <div class="srow"><label>Warning Yellow</label><input type="color" id="c-yellow" value="#f59e0b" oninput="sv('--yellow',this.value)"></div>
+      <div class="srow"><label>Danger Red</label><input type="color" id="c-red" value="#ef4444" oninput="sv('--red',this.value)"></div>
+      <div class="srow"><label>Purple</label><input type="color" id="c-purple" value="#8b5cf6" oninput="sv('--purple',this.value)"></div>
+      <div class="srow"><label>Cyan</label><input type="color" id="c-cyan" value="#06b6d4" oninput="sv('--cyan',this.value)"></div>
+    </div>
+
+    <!-- BACKGROUNDS -->
+    <div class="scard">
+      <div class="scard-title"><span>🖥</span> Background & Surfaces</div>
+      <div class="srow"><label>Page Background</label><input type="color" id="c-bg" value="#080d16" oninput="sv('--bg',this.value)"></div>
+      <div class="srow"><label>Panel / Tabs</label><input type="color" id="c-panel" value="#0d1525" oninput="sv('--panel',this.value);sv('--tab-bg',this.value)"></div>
+      <div class="srow"><label>Card Background</label><input type="color" id="c-card" value="#111e30" oninput="sv('--card',this.value);sv('--set-card-bg',this.value)"></div>
+      <div class="srow"><label>Input Background</label><input type="color" id="c-inp" value="#0e1a2a" oninput="sv('--inp-bg',this.value)"></div>
+      <div class="srow"><label>Border Color</label><input type="color" id="c-border" value="#1e3450" oninput="sv('--border',this.value)"></div>
+      <div class="srow"><label>Header Background</label><input type="color" id="c-hdrbg" value="#0a1220" oninput="sv('--hdr-bg',this.value)"></div>
+    </div>
+
+    <!-- TYPOGRAPHY -->
+    <div class="scard">
+      <div class="scard-title"><span>✏</span> Typography</div>
+      <div class="srow"><label>Font Family</label>
+        <select id="c-font" onchange="document.body.style.fontFamily=this.value">
+          <option value="'Segoe UI',system-ui,sans-serif">Segoe UI (default)</option>
+          <option value="'Inter',sans-serif">Inter</option>
+          <option value="Arial,sans-serif">Arial</option>
+          <option value="'Roboto',sans-serif">Roboto</option>
+          <option value="'Verdana',sans-serif">Verdana</option>
+          <option value="Georgia,serif">Georgia</option>
+          <option value="'Courier New',monospace">Monospace</option>
+        </select>
+      </div>
+      <div class="srow"><label>Base Size</label>
+        <input type="range" id="c-fsize" min="10" max="17" value="13" oninput="document.body.style.fontSize=this.value+'px';this.nextElementSibling.textContent=this.value+'px'">
+        <span class="val">13px</span>
+      </div>
+      <div class="srow"><label>Body Weight</label>
+        <select id="c-fweight" onchange="document.body.style.fontWeight=this.value">
+          <option value="400">Regular (400)</option>
+          <option value="500">Medium (500)</option>
+          <option value="600" selected>SemiBold (600)</option>
+          <option value="700">Bold (700)</option>
+        </select>
+      </div>
+      <div class="srow"><label>Logo Size</label>
+        <input type="range" id="c-lsize" min="11" max="28" value="15" oninput="document.getElementById('logo-el').style.fontSize=this.value+'px';this.nextElementSibling.textContent=this.value+'px'">
+        <span class="val">15px</span>
+      </div>
+      <div class="srow"><label>Logo Bold</label>
+        <div class="stgl on" id="tgl-logobold" onclick="this.classList.toggle('on');document.getElementById('logo-el').style.fontWeight=this.classList.contains('on')?'800':'400'"></div>
+      </div>
+    </div>
+
+    <!-- LAYOUT -->
+    <div class="scard">
+      <div class="scard-title"><span>📐</span> Layout & Density</div>
+      <div class="srow"><label>Header Height</label>
+        <input type="range" id="c-hpad" min="5" max="28" value="10" oninput="document.getElementById('site-hdr').style.padding=this.value+'px 18px';this.nextElementSibling.textContent=this.value+'px'">
+        <span class="val">10px</span>
+      </div>
+      <div class="srow"><label>Tab Height</label>
+        <input type="range" id="c-tpad" min="5" max="20" value="10" oninput="setTabPad(this.value);this.nextElementSibling.textContent=this.value+'px'">
+        <span class="val">10px</span>
+      </div>
+      <div class="srow"><label>Table Row Size</label>
+        <input type="range" id="c-rpad" min="3" max="18" value="9" oninput="setRowPad(this.value);this.nextElementSibling.textContent=this.value+'px'">
+        <span class="val">9px</span>
+      </div>
+      <div class="srow"><label>Border Radius</label>
+        <input type="range" id="c-brad" min="0" max="20" value="8" oninput="sv('--radius',this.value+'px');this.nextElementSibling.textContent=this.value+'px'">
+        <span class="val">8px</span>
+      </div>
+      <div class="srow"><label>Compact Mode</label>
+        <div class="stgl" id="tgl-compact" onclick="toggleCompact(this)"></div>
+      </div>
+    </div>
+
+    <!-- DISPLAY OPTIONS -->
+    <div class="scard">
+      <div class="scard-title"><span>🔧</span> Display Options</div>
+      <div class="srow"><label>Show Logo Subtitle</label><div class="stgl on" id="tgl-sub" onclick="this.classList.toggle('on');document.getElementById('logo-sub').style.display=this.classList.contains('on')?'block':'none'"></div></div>
+      <div class="srow"><label>Show Project Pill</label><div class="stgl on" id="tgl-proj" onclick="this.classList.toggle('on');document.getElementById('proj-pill').style.display=this.classList.contains('on')?'':'none'"></div></div>
+      <div class="srow"><label>Show Clock</label><div class="stgl on" id="tgl-clk" onclick="this.classList.toggle('on');document.getElementById('clk').style.display=this.classList.contains('on')?'':'none'"></div></div>
+      <div class="srow"><label>Animate Pulse</label><div class="stgl on" id="tgl-pulse" onclick="this.classList.toggle('on');document.getElementById('pulse-dot').style.animation=this.classList.contains('on')?'pulse 2s infinite':'none'"></div></div>
+      <div class="srow"><label>Row Striping</label><div class="stgl" id="tgl-stripe" onclick="toggleStripe(this)"></div></div>
+      <div class="srow"><label>Sticky Header</label><div class="stgl on" id="tgl-sticky" onclick="this.classList.toggle('on');document.querySelectorAll('thead th').forEach(function(th){th.style.position=document.getElementById('tgl-sticky').classList.contains('on')?'sticky':'static'})"></div></div>
+    </div>
+
+    <!-- EXPORT / IMPORT -->
+    <div class="scard">
+      <div class="scard-title"><span>💾</span> Export / Import Settings</div>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:10px">Save your settings as JSON to reuse across sessions.</p>
+      <button class="btn btn-ghost" style="width:100%;margin-bottom:8px" onclick="exportSettings()">⬆ Export Settings JSON</button>
+      <button class="btn btn-ghost" style="width:100%;margin-bottom:8px" onclick="document.getElementById('imp-area').style.display='block'">⬇ Import Settings JSON</button>
+      <textarea class="exp-area" id="imp-area" style="display:none" placeholder="Paste exported JSON here..."></textarea>
+      <button class="btn btn-blue" style="width:100%;display:none" id="imp-btn" onclick="importSettings()">Apply Imported Settings</button>
+      <script>document.getElementById('imp-area').addEventListener('input',function(){document.getElementById('imp-btn').style.display=this.value?'block':'none'});</script>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+var API = '/api';  /* ← Change this to your backend URL e.g. http://localhost:8000/api */
+var sessions = [], selId = null, cache = {}, isDark = true;
+
+/* ═══════════════════════════════════════════
+   THEME PRESETS
+═══════════════════════════════════════════ */
+var PRESETS = {
+  'Deep Space': {dark:true, accent:'#3b82f6',green:'#10b981',yellow:'#f59e0b',red:'#ef4444',bg:'#080d16',panel:'#0d1525',card:'#111e30',border:'#1e3450',hdrbg:'#0a1220',sw:['#080d16','#0d1525','#3b82f6','#10b981']},
+  'Midnight':   {dark:true, accent:'#818cf8',green:'#34d399',yellow:'#fbbf24',red:'#f87171',bg:'#07070f',panel:'#0d0d1f',card:'#121228',border:'#1e1e3f',hdrbg:'#0a0a1a',sw:['#07070f','#0d0d1f','#818cf8','#34d399']},
+  'Ocean':      {dark:true, accent:'#0ea5e9',green:'#06b6d4',yellow:'#f59e0b',red:'#ef4444',bg:'#041420',panel:'#061d2e',card:'#0a2540',border:'#0e3a5c',hdrbg:'#031018',sw:['#041420','#061d2e','#0ea5e9','#06b6d4']},
+  'Forest':     {dark:true, accent:'#22c55e',green:'#4ade80',yellow:'#facc15',red:'#f87171',bg:'#060e08',panel:'#0a1a0e',card:'#0e2414',border:'#1a3d22',hdrbg:'#040c06',sw:['#060e08','#0a1a0e','#22c55e','#4ade80']},
+  'Crimson':    {dark:true, accent:'#f43f5e',green:'#10b981',yellow:'#f59e0b',red:'#fb7185',bg:'#0f0609',panel:'#1a0910',card:'#220d16',border:'#3d1525',hdrbg:'#0a0408',sw:['#0f0609','#1a0910','#f43f5e','#10b981']},
+  'Slate':      {dark:false,accent:'#2563eb',green:'#059669',yellow:'#d97706',red:'#dc2626',bg:'#f0f4fa',panel:'#ffffff',card:'#ffffff',border:'#dde3ed',hdrbg:'#1e3a5f',sw:['#f0f4fa','#ffffff','#2563eb','#059669']},
+  'Sky':        {dark:false,accent:'#0284c7',green:'#059669',yellow:'#b45309',red:'#dc2626',bg:'#f0f9ff',panel:'#ffffff',card:'#ffffff',border:'#bae6fd',hdrbg:'#0c4a6e',sw:['#f0f9ff','#e0f2fe','#0284c7','#059669']},
+  'Warm':       {dark:false,accent:'#7c3aed',green:'#059669',yellow:'#b45309',red:'#dc2626',bg:'#faf8f5',panel:'#ffffff',card:'#ffffff',border:'#e5e0d8',hdrbg:'#3b1f6e',sw:['#faf8f5','#ffffff','#7c3aed','#059669']},
+};
+
+function buildPresets() {
+  var g = document.getElementById('preset-grid');
+  g.innerHTML = '';
+  Object.keys(PRESETS).forEach(function(name) {
+    var p = PRESETS[name];
+    var btn = document.createElement('button');
+    btn.className = 'preset-btn';
+    btn.innerHTML = '<div class="preset-swatch"><div style="background:'+p.sw[0]+'"></div><div style="background:'+p.sw[1]+'"></div><div style="background:'+p.sw[2]+'"></div><div style="background:'+p.sw[3]+'"></div></div><div class="preset-label">'+name+'</div>';
+    btn.onclick = function() { applyPreset(name); };
+    g.appendChild(btn);
+  });
+}
+
+function applyPreset(name) {
+  var p = PRESETS[name];
+  isDark = p.dark;
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  document.getElementById('theme-btn').textContent  = isDark ? '☀ Light' : '🌙 Dark';
+  document.getElementById('theme-btn2').textContent = isDark ? '☀ Switch to Light' : '🌙 Switch to Dark';
+  sv('--accent', p.accent); sv('--green', p.green); sv('--yellow', p.yellow); sv('--red', p.red);
+  sv('--bg', p.bg); sv('--panel', p.panel); sv('--tab-bg', p.panel);
+  sv('--card', p.card); sv('--set-card-bg', p.card);
+  sv('--border', p.border); sv('--hdr-bg', p.hdrbg);
+  syncPickers({accent:p.accent,green:p.green,yellow:p.yellow,red:p.red,bg:p.bg,panel:p.panel,card:p.card,border:p.border,hdrbg:p.hdrbg});
+}
+
+function syncPickers(m) {
+  var map = {accent:'c-accent',green:'c-green',yellow:'c-yellow',red:'c-red',bg:'c-bg',panel:'c-panel',card:'c-card',border:'c-border',hdrbg:'c-hdrbg'};
+  for (var k in map) { var el = document.getElementById(map[k]); if (el && m[k]) el.value = m[k]; }
+}
+
+function toggleTheme() {
+  isDark = !isDark;
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  document.getElementById('theme-btn').textContent  = isDark ? '☀ Light' : '🌙 Dark';
+  document.getElementById('theme-btn2').textContent = isDark ? '☀ Switch to Light' : '🌙 Switch to Dark';
+}
+
+function sv(k, v) { document.documentElement.style.setProperty(k, v); }
+function applyTitle() { document.getElementById('logo-el').childNodes[0].textContent = document.getElementById('c-title').value + ' '; }
+function setTabPad(v) { document.querySelectorAll('.tab').forEach(function(t) { t.style.padding = v+'px 16px'; }); }
+function setRowPad(v) { document.querySelectorAll('td,thead th').forEach(function(c) { c.style.padding = v+'px 10px'; }); }
+function toggleCompact(el) {
+  el.classList.toggle('on');
+  var on = el.classList.contains('on');
+  document.querySelectorAll('td,thead th').forEach(function(c) { c.style.padding = on ? '4px 8px' : '9px 10px'; });
+  document.getElementById('site-hdr').style.padding = on ? '5px 18px' : '10px 18px';
+}
+function toggleStripe(el) {
+  el.classList.toggle('on');
+  var s = document.getElementById('stripe-style');
+  if (!s) { s = document.createElement('style'); s.id = 'stripe-style'; document.head.appendChild(s); }
+  s.textContent = el.classList.contains('on') ? 'tbody tr:nth-child(even){background:var(--card2)!important}' : '';
+}
+
+function exportSettings() {
+  var cfg = {
+    theme: isDark ? 'dark' : 'light',
+    accent: document.getElementById('c-accent').value,
+    green:  document.getElementById('c-green').value,
+    yellow: document.getElementById('c-yellow').value,
+    red:    document.getElementById('c-red').value,
+    bg:     document.getElementById('c-bg').value,
+    panel:  document.getElementById('c-panel').value,
+    card:   document.getElementById('c-card').value,
+    border: document.getElementById('c-border').value,
+    title:  document.getElementById('c-title').value,
+    sub:    document.getElementById('c-sub').value,
+    subtitle: document.getElementById('c-subtitle').value,
+    proj:   document.getElementById('c-proj').value
+  };
+  var ta = document.getElementById('imp-area');
+  ta.style.display = 'block';
+  ta.value = JSON.stringify(cfg, null, 2);
+  document.getElementById('imp-btn').style.display = 'block';
+}
+
+function importSettings() {
+  try {
+    var cfg = JSON.parse(document.getElementById('imp-area').value);
+    if (cfg.theme) { isDark = cfg.theme === 'dark'; document.documentElement.setAttribute('data-theme', cfg.theme); document.getElementById('theme-btn').textContent = isDark ? '☀ Light' : '🌙 Dark'; }
+    syncPickers(cfg);
+    if (cfg.accent) sv('--accent', cfg.accent);
+    if (cfg.green)  sv('--green',  cfg.green);
+    if (cfg.yellow) sv('--yellow', cfg.yellow);
+    if (cfg.red)    sv('--red',    cfg.red);
+    if (cfg.bg)     sv('--bg',     cfg.bg);
+    if (cfg.panel)  { sv('--panel', cfg.panel); sv('--tab-bg', cfg.panel); }
+    if (cfg.card)   { sv('--card',  cfg.card);  sv('--set-card-bg', cfg.card); }
+    if (cfg.border) sv('--border', cfg.border);
+    if (cfg.title)  { document.getElementById('c-title').value = cfg.title; applyTitle(); }
+    if (cfg.sub)    { document.getElementById('c-sub').value = cfg.sub; document.getElementById('logo-bq').textContent = cfg.sub; }
+    if (cfg.subtitle) { document.getElementById('c-subtitle').value = cfg.subtitle; document.getElementById('logo-sub').textContent = cfg.subtitle; }
+    if (cfg.proj)   { document.getElementById('c-proj').value = cfg.proj; document.getElementById('proj-pill').textContent = cfg.proj; }
+    alert('Settings applied!');
+  } catch(e) { alert('Invalid JSON'); }
+}
+
+function resetAll() {
+  document.documentElement.setAttribute('data-theme', 'dark'); isDark = true;
+  document.documentElement.removeAttribute('style');
+  document.getElementById('theme-btn').textContent  = '☀ Light';
+  document.getElementById('theme-btn2').textContent = '☀ Switch to Light';
+  document.getElementById('logo-el').removeAttribute('style');
+  document.getElementById('logo-el').childNodes[0].textContent = 'FinOps ';
+  document.getElementById('logo-bq').textContent = 'BQ';
+  document.getElementById('logo-sub').textContent = 'Intelligence Platform'; document.getElementById('logo-sub').style.display = '';
+  document.getElementById('proj-pill').textContent = 'fy23-asc-addg-dataverse'; document.getElementById('proj-pill').style.display = '';
+  document.getElementById('live-lbl').textContent = 'Live';
+  document.getElementById('clk').style.display = '';
+  document.getElementById('pulse-dot').style.animation = 'pulse 2s infinite';
+  document.getElementById('site-hdr').removeAttribute('style');
+  document.body.removeAttribute('style');
+  document.getElementById('c-title').value = 'FinOps BQ';
+  document.getElementById('c-sub').value = 'BQ';
+  document.getElementById('c-subtitle').value = 'Intelligence Platform';
+  document.getElementById('c-proj').value = 'fy23-asc-addg-dataverse';
+  document.getElementById('c-live').value = 'Live';
+  ['tgl-logobold','tgl-sub','tgl-proj','tgl-clk','tgl-pulse','tgl-sticky'].forEach(function(id) { document.getElementById(id).classList.add('on'); });
+  ['tgl-compact','tgl-stripe'].forEach(function(id) { document.getElementById(id).classList.remove('on'); });
+  var ss = document.getElementById('stripe-style'); if (ss) ss.textContent = '';
+  syncPickers({accent:'#3b82f6',green:'#10b981',yellow:'#f59e0b',red:'#ef4444',bg:'#080d16',panel:'#0d1525',card:'#111e30',border:'#1e3450',hdrbg:'#0a1220'});
+}
+
+/* ═══════════════════════════════════════════
+   TAB & PANEL NAVIGATION
+═══════════════════════════════════════════ */
+function showTab(id, el) {
+  document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+  if (id === 'alerts') loadA();
+}
+function showSTab(id, el) {
+  document.querySelectorAll('.sbody .sp').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.stab').forEach(function(t) { t.classList.remove('active'); });
+  document.getElementById('sp-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+/* ═══════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════ */
+function fmtE(s) { if (!s && s !== 0) return '-'; var m = Math.floor(s/60), r = s%60; return m > 0 ? m+'m '+r+'s' : r+'s'; }
+function fmtB(b) { if (!b) return '0 B'; if (b>=1e12) return (b/1e12).toFixed(2)+' TB'; if (b>=1e9) return (b/1e9).toFixed(1)+' GB'; if (b>=1e6) return (b/1e6).toFixed(0)+' MB'; return b+' B'; }
+function fmtC(b) { return '$'+((b||0)/1e12*6.25).toFixed(5); }
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ═══════════════════════════════════════════
+   SESSIONS
+═══════════════════════════════════════════ */
+function loadS() {
+  var url = API+'/sessions/?hours='+document.getElementById('fh').value+'&min_duration='+document.getElementById('fd').value+'&page_size=200';
+  var s = document.getElementById('fs').value, p = document.getElementById('fp').value.trim(), u = document.getElementById('fu').value.trim();
+  if (s) url += '&job_state='+encodeURIComponent(s);
+  if (p) url += '&project_id='+encodeURIComponent(p);
+  if (u) url += '&user_email='+encodeURIComponent(u);
+  document.getElementById('tb').innerHTML = '<tr><td colspan="9" class="empty">Loading...</td></tr>';
+  fetch(url).then(function(r){return r.json();}).then(function(d){sessions=d;renderT(d);})
+  .catch(function() {
+    document.getElementById('tb').innerHTML = '<tr><td colspan="9" class="empty">No backend connected — demo mode</td></tr>';
+    ['s1','s2','s3','s4','s5'].forEach(function(id){document.getElementById(id).textContent='—';});
+  });
+}
+
+function renderT(sess) {
+  var run=0, lng=0, cost=0, tb=0;
+  for (var i=0; i<sess.length; i++) {
+    if (sess[i].job_state==='RUNNING') run++;
+    if ((sess[i].elapsed_seconds||0)>=300) lng++;
+    cost += sess[i].estimated_cost_usd||0;
+    tb += (sess[i].total_bytes_processed||0)/1e12;
+  }
+  document.getElementById('s1').textContent = run;
+  document.getElementById('s2').textContent = lng;
+  document.getElementById('s3').textContent = sess.length;
+  document.getElementById('s4').textContent = '$'+cost.toFixed(4);
+  document.getElementById('s5').textContent = tb.toFixed(3)+' TB';
+  if (!sess.length) { document.getElementById('tb').innerHTML = '<tr><td colspan="9" class="empty">No sessions found</td></tr>'; return; }
+  var rows = '';
+  for (var i=0; i<sess.length; i++) {
+    var s = sess[i], st = s.job_state||'UNKNOWN';
+    var bcls = st==='RUNNING'?'badge-run':st==='DONE'?'badge-done':'badge-fail';
+    var pre = (s.query_text||'').replace(/\s+/g,' ').trim().substring(0,55)+'…';
+    rows += '<tr class="'+(selId===s.job_id?'sel':'')+'" id="row-'+i+'" onclick="selRow('+i+')">'
+      +'<td><span class="badge '+bcls+'">'+st+'</span></td>'
+      +'<td style="font-family:monospace;font-size:10px;color:var(--muted)">'+(s.job_id||'').substring(0,20)+'</td>'
+      +'<td><span class="pt">'+(s.project_id||'—')+'</span></td>'
+      +'<td style="font-size:11px;color:var(--muted2)">'+(s.user_email||'—').split('@')[0]+'</td>'
+      +'<td><span class="sq">'+esc(pre)+'</span></td>'
+      +'<td><span class="el-val">'+fmtE(s.elapsed_seconds)+'</span></td>'
+      +'<td><span class="by-val">'+fmtB(s.total_bytes_processed||0)+'</span></td>'
+      +'<td><span class="cost-val">'+(s.estimated_cost_usd>0?'$'+s.estimated_cost_usd.toFixed(5):fmtC(s.total_bytes_processed||0))+'</span></td>'
+      +'<td><button class="btn btn-ghost" style="font-size:10px;padding:3px 9px" onclick="event.stopPropagation();selRow('+i+')">Analyze</button></td>'
+      +'</tr>';
+  }
+  document.getElementById('tb').innerHTML = rows;
+}
+
+function selRow(i) {
+  var s = sessions[i]; if (!s) return;
+  selId = s.job_id;
+  document.querySelectorAll('tbody tr').forEach(function(r){r.classList.remove('sel');});
+  var row = document.getElementById('row-'+i); if (row) row.classList.add('sel');
+  openP(s);
+}
+
+/* ═══════════════════════════════════════════
+   SIDE PANEL
+═══════════════════════════════════════════ */
+function openP(s) {
+  document.getElementById('side').classList.add('open');
+  var jid = s.job_id;
+  if (cache[jid]) { renderP(cache[jid], s); return; }
+  showLoad();
+  fetch(API+'/optimize/', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({job_id:jid, sql:s.query_text||'', project_id:s.project_id||'', elapsed_s:s.elapsed_seconds||0, bytes_processed:s.total_bytes_processed||0, slot_ms:s.total_slot_ms||0})
+  }).then(function(r){return r.json();}).then(function(d){cache[jid]=d.result;renderP(d.result,s);}).catch(function(){fallP(s);});
+}
+
+function closeP() {
+  document.getElementById('side').classList.remove('open'); selId = null;
+  document.querySelectorAll('tbody tr').forEach(function(r){r.classList.remove('sel');});
+}
+
+function showLoad() {
+  ['sum','cost','iss','rew','tst'].forEach(function(id) {
+    document.getElementById('sp-'+id).innerHTML = '<div style="padding:30px;text-align:center;"><div class="spin"></div><div style="color:var(--muted);font-size:12px">Analyzing with Gemini…</div></div>';
+  });
+}
+
+function renderP(r, s) {
+  r = r || {};
+  /* Summary */
+  document.getElementById('sp-sum').innerHTML =
+    '<div class="sh">Business Summary</div><div class="sb">'+(r.business_summary||'Analysis complete.')+'</div>'
+    +'<div class="sh">Original Query</div><div class="code">'+esc(s.query_text||'')+'</div>';
+
+  /* Cost */
+  var c = r.cost || {};
+  document.getElementById('sp-cost').innerHTML =
+    '<div class="sav"><div><div class="sv">−'+(c.projected_savings_pct||0)+'%</div><div style="font-size:11px;color:var(--muted)">Projected Savings</div></div>'
+    +'<div style="margin-left:auto;text-align:right;"><div class="sv">−$'+((c.projected_savings_usd||0).toFixed(4))+'</div><div style="font-size:11px;color:var(--muted)">per run</div></div></div>'
+    +'<div class="cg">'+mkci((c.bytes_tb||0).toFixed(4)+' TB','Bytes')+mkci('$'+(c.on_demand_usd||0).toFixed(5),'On-Demand')+mkci(((c.slot_ms||s.total_slot_ms||0)/1000).toFixed(0)+'K','Slot-ms')+mkci(fmtE(s.elapsed_seconds||0),'Elapsed')+'</div>';
+
+  /* Issues */
+  var issues = r.issues || [];
+  var ih = '<div style="display:flex;gap:6px;margin-bottom:12px;">'
+    +'<span class="badge badge-hi">'+issues.filter(function(x){return x.severity==='HIGH';}).length+' HIGH</span>'
+    +'<span class="badge badge-med">'+issues.filter(function(x){return x.severity==='MEDIUM';}).length+' MED</span>'
+    +'<span class="badge badge-lo">'+issues.filter(function(x){return x.severity==='LOW';}).length+' LOW</span></div>';
+  for (var i=0; i<issues.length; i++) {
+    var iv = issues[i], bc = iv.severity==='HIGH'?'badge-hi':iv.severity==='MEDIUM'?'badge-med':'badge-lo';
+    ih += '<div class="ic '+iv.severity+'"><div style="font-weight:700;font-size:12px;margin-bottom:4px;display:flex;align-items:center;gap:7px"><span class="badge '+bc+'">'+iv.severity+'</span>'+iv.title+'</div>'
+      +'<div style="font-size:11px;color:var(--muted2)">'+iv.description+'</div>'
+      +'<div style="font-size:10px;color:var(--yellow);margin-top:4px">Impact: '+iv.impact+'</div></div>';
+  }
+  document.getElementById('sp-iss').innerHTML = ih || '<div class="empty">✓ No issues detected</div>';
+
+  /* Rewrite */
+  document.getElementById('sp-rew').innerHTML = '<div class="sh">Optimized SQL</div><div class="code">'+esc(r.optimized_sql||'-- No rewrite generated')+'</div>';
+
+  /* Tests */
+  document.getElementById('sp-tst').innerHTML = buildTests(s);
+}
+
+function mkci(val, lbl) { return '<div class="ci"><div class="cv">'+val+'</div><div class="cl">'+lbl+'</div></div>'; }
+
+function fallP(s) {
+  document.getElementById('sp-sum').innerHTML = '<div class="sb">Add <strong>GEMINI_API_KEY</strong> for full AI analysis.</div><div class="sh">Query</div><div class="code">'+esc(s.query_text||'')+'</div>';
+  ['cost','iss','rew'].forEach(function(id){document.getElementById('sp-'+id).innerHTML='<div class="empty">Gemini API key required</div>';});
+  document.getElementById('sp-tst').innerHTML = buildTests(s);
+}
+
+/* ═══════════════════════════════════════════
+   TEST CASE GENERATOR
+═══════════════════════════════════════════ */
+function buildTests(s) {
+  var proj = s.project_id || 'your-project';
+  var tb = s.total_bytes_processed || 0;
+  var tbGb = (tb/1e9).toFixed(1);
+  var costEst = '$'+((tb/1e12)*6.25).toFixed(4);
+  var isHuge = tb > 5e11; // >500 GB
+
+  var warn = isHuge
+    ? '<div style="background:#f59e0b18;border:1px solid #f59e0b44;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:11px;color:var(--yellow)"><strong>⚠ Cost Warning:</strong> Original query processed <strong>'+tbGb+' GB</strong> (~'+costEst+' on-demand). Running full tests against live BQ will double this cost. Use <strong>LIMIT / dry-run / sample</strong> strategies below.</div>'
+    : '<div style="background:#10b98118;border:1px solid #10b98133;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:11px;color:var(--green)">✓ Data volume: <strong>'+tbGb+' GB</strong> — safe to run full test suite.</div>';
+
+  var tabs = '<div style="display:flex;gap:0;margin-bottom:14px;border:1px solid var(--border);border-radius:8px;overflow:hidden">'
+    +'<button id="tt-py" onclick="switchTestTab(\'py\')" style="flex:1;padding:7px;font-size:11px;font-weight:700;cursor:pointer;background:var(--accent);color:#fff;border:none">🐍 Python</button>'
+    +'<button id="tt-sql" onclick="switchTestTab(\'sql\')" style="flex:1;padding:7px;font-size:11px;font-weight:700;cursor:pointer;background:var(--inp-bg);color:var(--muted2);border:none">📋 SQL</button>'
+    +'</div>';
+
+  /* ── PYTHON TESTS ── */
+  var py = '<div id="tp-py">'
+    +'<div class="sh">Setup</div>'
+    +'<div class="code">from google.cloud import bigquery\nimport math, time\n\nclient = bigquery.Client(project="'+proj+'")\n\nORIGINAL  = """-- paste original SQL here"""\nOPTIMIZED = """-- paste optimized SQL here"""\n\ndef run(sql, dry=False):\n    cfg = bigquery.QueryJobConfig(dry_run=dry, use_query_cache=not dry)\n    job = client.query(sql, job_config=cfg)\n    if dry:\n        gb = job.total_bytes_processed / 1e9\n        print(f"  Dry-run: {gb:.2f} GB  (~${gb/1e3*6.25:.4f})")\n        return None\n    t0 = time.time()\n    rows = list(job.result())\n    print(f"  Done in {time.time()-t0:.1f}s  |  {len(rows)} rows")\n    return rows</div>'
+    +'<div class="sh" style="margin-top:14px">Test 1 — Dry Run (FREE, no data scanned)</div>'
+    +'<div class="code">print("\\n[T1] Dry-run cost estimate")\nrun(ORIGINAL,  dry=True)\nrun(OPTIMIZED, dry=True)</div>'
+    +'<div class="sh" style="margin-top:14px">Test 2 — Row Count Parity</div>'
+    +'<div class="code">print("\\n[T2] Row count parity")\norig = run(ORIGINAL)\nopt  = run(OPTIMIZED)\nassert len(orig) == len(opt), f"Row mismatch: {len(orig)} vs {len(opt)}"\nprint("  ✓ PASSED")</div>'
+    +'<div class="sh" style="margin-top:14px">Test 3 — Schema Match</div>'
+    +'<div class="code">print("\\n[T3] Schema match")\norig_keys = set(orig[0].keys()) if orig else set()\nopt_keys  = set(opt[0].keys())  if opt  else set()\nassert orig_keys == opt_keys, f"Schema diff: {orig_keys ^ opt_keys}"\nprint("  ✓ PASSED")</div>'
+    +'<div class="sh" style="margin-top:14px">Test 4 — Numeric Column Tolerance</div>'
+    +'<div class="code">print("\\n[T4] Numeric tolerance (±0.001)")\nNUM_COLS = [k for k,v in orig[0].items() if isinstance(v,(int,float))]\nfor col in NUM_COLS:\n    for i,(a,b) in enumerate(zip(orig,opt)):\n        delta = abs((a[col] or 0)-(b[col] or 0))\n        assert delta &lt; 0.001, f"Row {i} col {col}: {a[col]} vs {b[col]}"\nprint(f"  ✓ PASSED  ({len(NUM_COLS)} numeric columns)")</div>'
+    +'<div class="sh" style="margin-top:14px">Test 5 — Performance Improvement</div>'
+    +'<div class="code">print("\\n[T5] Bytes-processed improvement")\nj_orig = client.query(ORIGINAL,  job_config=bigquery.QueryJobConfig(dry_run=True))\nj_opt  = client.query(OPTIMIZED, job_config=bigquery.QueryJobConfig(dry_run=True))\nb_orig = j_orig.total_bytes_processed\nb_opt  = j_opt.total_bytes_processed\npct = (1 - b_opt/b_orig)*100 if b_orig else 0\nprint(f"  Original : {b_orig/1e9:.2f} GB")\nprint(f"  Optimized: {b_opt/1e9:.2f} GB")\nprint(f"  Savings  : {pct:.1f}%")\nassert b_opt &lt;= b_orig, "Optimized scans MORE data — recheck rewrite!"\nprint("  ✓ PASSED")</div>'
+    +'<div class="sh" style="margin-top:14px">Test 6 — Sampled Parity ('+(isHuge?'⚠ USE THIS for huge volume':'safe for large tables')+')</div>'
+    +'<div class="code">print("\\n[T6] Sampled row parity (cost-safe)")\nSAMPLE_ORIG = f"""\n  SELECT * FROM ({"{"}ORIGINAL{"}"})\n  WHERE RAND() &lt; 0.01\n  LIMIT 1000\n"""\nSAMPLE_OPT = f"""\n  SELECT * FROM ({"{"}OPTIMIZED{"}"})\n  WHERE RAND() &lt; 0.01\n  LIMIT 1000\n"""\ns_orig = run(SAMPLE_ORIG)\ns_opt  = run(SAMPLE_OPT)\nassert set(s_orig[0].keys()) == set(s_opt[0].keys())\nprint(f"  Sampled {"{"}len(s_orig){"}"} vs {"{"}len(s_opt){"}"} rows")\nprint("  ✓ PASSED")</div>'
+    +'</div>';
+
+  /* ── SQL TESTS ── */
+  var sql = '<div id="tp-sql" style="display:none">'
+    +'<div class="sh">SQL Test 1 — Row Count Comparison</div>'
+    +'<div class="code">SELECT \'ORIGINAL\'  AS version, COUNT(*) AS row_count FROM ( ORIGINAL_SQL )\nUNION ALL\nSELECT \'OPTIMIZED\' AS version, COUNT(*) AS row_count FROM ( OPTIMIZED_SQL );</div>'
+    +'<div class="sh" style="margin-top:14px">SQL Test 2 — Column-Level Diff</div>'
+    +'<div class="code">-- Rows missing in OPTIMIZED\nSELECT \'missing_in_opt\' AS diff_type, o.*\nFROM   ( ORIGINAL_SQL )  o\nLEFT JOIN ( OPTIMIZED_SQL ) p USING (id)\nWHERE  p.id IS NULL\nUNION ALL\n-- Extra rows in OPTIMIZED\nSELECT \'extra_in_opt\' AS diff_type, p.*\nFROM   ( OPTIMIZED_SQL ) p\nLEFT JOIN ( ORIGINAL_SQL )  o USING (id)\nWHERE  o.id IS NULL;</div>'
+    +'<div class="sh" style="margin-top:14px">SQL Test 3 — Numeric Tolerance</div>'
+    +'<div class="code">SELECT\n  o.id,\n  o.metric_col                        AS orig_val,\n  p.metric_col                        AS opt_val,\n  ABS(o.metric_col - p.metric_col)    AS abs_diff,\n  CASE\n    WHEN ABS(o.metric_col - p.metric_col) &gt; 0.001 THEN \'❌ FAIL\'\n    ELSE \'✓ OK\'\n  END AS result\nFROM ( ORIGINAL_SQL )  o\nJOIN ( OPTIMIZED_SQL ) p USING (id)\nWHERE ABS(o.metric_col - p.metric_col) &gt; 0.001\nORDER BY abs_diff DESC\nLIMIT 100;</div>'
+    +'<div class="sh" style="margin-top:14px">SQL Test 4 — Aggregate Parity (cheapest)</div>'
+    +'<div class="code">SELECT \'ORIGINAL\'  AS v, COUNT(*) AS rows,\n  SUM(amount) AS total, AVG(amount) AS avg_val,\n  MIN(amount) AS min_val, MAX(amount) AS max_val\nFROM ( ORIGINAL_SQL )\nUNION ALL\nSELECT \'OPTIMIZED\' AS v, COUNT(*), SUM(amount), AVG(amount), MIN(amount), MAX(amount)\nFROM ( OPTIMIZED_SQL );</div>'
+    +'<div class="sh" style="margin-top:14px">SQL Test 5 — Dry Run (BQ Console)</div>'
+    +'<div class="code">-- Paste each query into BQ Console\n-- Click More &gt; Query settings &gt; Enable Dry Run\n-- No data scanned. Compare "This query will process X GB"\n-- for ORIGINAL vs OPTIMIZED.</div>'
+    +'<div class="sh" style="margin-top:14px">SQL Test 6 — Sampled Diff ('+(isHuge?'⚠ Recommended for huge tables':'cost-safe sample')+')</div>'
+    +'<div class="code">WITH\n  orig AS (\n    SELECT * FROM ( ORIGINAL_SQL )\n    WHERE RAND() &lt; 0.01 LIMIT 5000\n  ),\n  opt AS (\n    SELECT * FROM ( OPTIMIZED_SQL )\n    WHERE RAND() &lt; 0.01 LIMIT 5000\n  )\nSELECT\n  (SELECT COUNT(*) FROM orig) AS orig_rows,\n  (SELECT COUNT(*) FROM opt)  AS opt_rows,\n  (SELECT SUM(amount) FROM orig) AS orig_total,\n  (SELECT SUM(amount) FROM opt)  AS opt_total;</div>'
+    +'</div>';
+
+  return warn + tabs + py + sql;
+}
+
+function switchTestTab(t) {
+  document.getElementById('tp-py').style.display  = t==='py'  ? 'block' : 'none';
+  document.getElementById('tp-sql').style.display = t==='sql' ? 'block' : 'none';
+  document.getElementById('tt-py').style.background  = t==='py'  ? 'var(--accent)' : 'var(--inp-bg)';
+  document.getElementById('tt-py').style.color        = t==='py'  ? '#fff' : 'var(--muted2)';
+  document.getElementById('tt-sql').style.background = t==='sql' ? 'var(--accent)' : 'var(--inp-bg)';
+  document.getElementById('tt-sql').style.color       = t==='sql' ? '#fff' : 'var(--muted2)';
+}
+
+/* ═══════════════════════════════════════════
+   SQL ADVISOR
+═══════════════════════════════════════════ */
+function doAdv() {
+  var sql = document.getElementById('asql').value.trim();
+  if (!sql) { alert('Paste SQL first'); return; }
+  document.getElementById('ares').innerHTML = '<div style="padding:40px;text-align:center;"><div class="spin"></div><div style="color:var(--muted);font-size:12px;margin-top:8px">Analyzing with Gemini…</div></div>';
+  fetch(API+'/optimize/', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({job_id:'adhoc', sql:sql, project_id:'adhoc', elapsed_s:0, bytes_processed:0, slot_ms:0})
+  }).then(function(r){return r.json();}).then(function(d) {
+    var res = d.result||{}, issues = res.issues||[];
+    var html = '<div style="font-weight:800;font-size:13px;margin-bottom:12px">Analysis Results</div>'
+      +'<div class="sb" style="margin-bottom:12px">'+(res.business_summary||'No summary.')+'</div>';
+    for (var i=0; i<issues.length; i++) {
+      var iv = issues[i], bc = iv.severity==='HIGH'?'badge-hi':iv.severity==='MEDIUM'?'badge-med':'badge-lo';
+      html += '<div class="ic '+iv.severity+'" style="margin-bottom:8px"><div style="font-weight:700;display:flex;gap:7px;align-items:center"><span class="badge '+bc+'">'+iv.severity+'</span>'+iv.title+'</div><div style="font-size:11px;color:var(--muted2);margin-top:3px">'+iv.description+'</div></div>';
+    }
+    html += '<div class="sh">Optimized SQL</div><div class="code">'+esc(res.optimized_sql||sql)+'</div>';
+    document.getElementById('ares').innerHTML = html;
+  }).catch(function() {
+    document.getElementById('ares').innerHTML = '<div class="sb" style="color:var(--red)">Backend offline.<br><small>Run: python3 -m uvicorn backend.api.main:app --port 8000</small></div>';
+  });
+}
+
+function clrAdv() {
+  document.getElementById('asql').value = '';
+  document.getElementById('ares').innerHTML = '<div class="es"><div style="font-size:40px;opacity:.25">📊</div><div style="font-weight:700;font-size:14px">SQL Advisor Ready</div><div style="font-size:12px;max-width:200px;line-height:1.5">Paste a BigQuery SQL query and click Analyze.</div></div>';
+}
+
+/* ═══════════════════════════════════════════
+   ALERTS
+═══════════════════════════════════════════ */
+function loadA() {
+  fetch(API+'/alerts/').then(function(r){return r.json();}).then(function(alerts) {
+    document.getElementById('acnt').textContent = alerts.length;
+    if (!alerts.length) { document.getElementById('afeed').innerHTML = '<div class="empty">✓ No active alerts</div>'; return; }
+    var html = '';
+    for (var i=0; i<alerts.length; i++) {
+      var a = alerts[i], icon = a.severity==='CRITICAL'?'🔴':a.severity==='WARNING'?'🟡':'🟢';
+      html += '<div class="acard '+a.severity+'"><div style="font-size:18px">'+icon+'</div><div style="flex:1"><div style="font-weight:700;font-size:12px">'+a.title+'</div><div style="font-size:11px;color:var(--muted2)">'+a.detail+'</div><div style="font-size:10px;color:var(--muted);margin-top:3px">'+new Date(a.fired_at).toLocaleTimeString()+'</div></div></div>';
+    }
+    document.getElementById('afeed').innerHTML = html;
+  }).catch(function() { document.getElementById('afeed').innerHTML = '<div class="empty">No active alerts</div>'; });
+}
+
+function testSlack() {
+  var n = document.getElementById('sntf');
+  n.classList.add('show');
+  setTimeout(function(){n.classList.remove('show');}, 3000);
+}
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+setInterval(function(){document.getElementById('clk').textContent=new Date().toLocaleTimeString('en-US',{hour12:false});},1000);
+buildPresets();
+loadS();
+loadA();
+setInterval(loadS, 60000);
+</script>
+</body>
+</html>

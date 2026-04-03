@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<body>
+<div id="out">Loading...</div>
+<script>
+fetch('/api/sessions/?hours=0&min_duration=0&page_size=5')
+  .then(r=>r.json())
+  .then(d=>{
+    document.getElementById('out').innerHTML = 
+      '<b>✅ API Works! Got ' + d.length + ' sessions</b><br>' +
+      d.map(s=>`${s.job_state} | ${s.elapsed_seconds}s | ${s.user_email}`).join('<br>');
+  })
+  .catch(e=>document.getElementById('out').innerHTML='ERROR: '+e);
+</script>
+</body>
+</html>

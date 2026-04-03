@@ -1,0 +1,13 @@
+[
+  {"name":"alert_id",  "type":"STRING",    "mode":"REQUIRED"},
+  {"name":"severity",  "type":"STRING",    "mode":"REQUIRED"},
+  {"name":"rule",      "type":"STRING",    "mode":"NULLABLE"},
+  {"name":"project_id","type":"STRING",    "mode":"NULLABLE"},
+  {"name":"job_id",    "type":"STRING",    "mode":"NULLABLE"},
+  {"name":"user_email","type":"STRING",    "mode":"NULLABLE"},
+  {"name":"title",     "type":"STRING",    "mode":"NULLABLE"},
+  {"name":"detail",    "type":"STRING",    "mode":"NULLABLE"},
+  {"name":"metric_val","type":"FLOAT",     "mode":"NULLABLE"},
+  {"name":"threshold", "type":"FLOAT",     "mode":"NULLABLE"},
+  {"name":"fired_at",  "type":"TIMESTAMP", "mode":"REQUIRED"}
+]

@@ -1,0 +1,17 @@
+[
+  {"name":"session_id",           "type":"STRING",    "mode":"REQUIRED"},
+  {"name":"org_id",               "type":"STRING",    "mode":"REQUIRED"},
+  {"name":"project_id",           "type":"STRING",    "mode":"REQUIRED"},
+  {"name":"job_id",               "type":"STRING",    "mode":"REQUIRED"},
+  {"name":"user_email",           "type":"STRING",    "mode":"NULLABLE"},
+  {"name":"job_state",            "type":"STRING",    "mode":"NULLABLE"},
+  {"name":"query_text",           "type":"STRING",    "mode":"NULLABLE"},
+  {"name":"start_time",           "type":"TIMESTAMP", "mode":"NULLABLE"},
+  {"name":"end_time",             "type":"TIMESTAMP", "mode":"NULLABLE"},
+  {"name":"elapsed_seconds",      "type":"INTEGER",   "mode":"NULLABLE"},
+  {"name":"total_bytes_processed","type":"INTEGER",   "mode":"NULLABLE"},
+  {"name":"total_slot_ms",        "type":"INTEGER",   "mode":"NULLABLE"},
+  {"name":"estimated_cost_usd",   "type":"FLOAT",     "mode":"NULLABLE"},
+  {"name":"query_hash",           "type":"STRING",    "mode":"NULLABLE"},
+  {"name":"captured_at",          "type":"TIMESTAMP", "mode":"REQUIRED"}
+]
